@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SidelineReel Tag Check</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a13);--ink:light-dark(#10231a,#eef6f0);--mute:light-dark(#506259,#a5b9ad);--line:light-dark(#d5dfd9,#2a4236);--soft:light-dark(#eef5f0,#14281e);--turf:#0f4d2e;--go:#d9430b;--ok:light-dark(#0f6b3c,#7fd6a3);--bad:light-dark(#b3261e,#ff9c92)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.08;margin:0}h1{font-size:34px}h2{font-size:32px}h3{font-size:22px}
+p{margin:6px 0 14px;max-width:68ch}small,.m{color:var(--mute);font-size:14px}
+button,select,input{font:600 16px "Barlow",system-ui,sans-serif;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+button{cursor:pointer}button:hover{border-color:var(--go)}.go{background:var(--go);border-color:var(--go);color:#fff}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main,header>div,footer{max-width:1160px;margin:auto;padding:20px 16px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+</head><body>
+<style>header{background:var(--turf);color:#fff}header p{margin:4px 0 14px;color:#d6eadd}nav{display:flex;flex-wrap:wrap;gap:8px}nav button{background:transparent;color:#fff;border-color:#6b9a80}nav button[aria-current=true]{background:#fff;color:#0f4d2e;border-color:#fff}</style>
+<header><div><h1>SidelineReel Tag Check</h1><p>The right clip in the right kid's reel. If the app is not sure of the number, a coach decides.</p>
+<nav aria-label="Steps"><button data-v="sort">1. Game sorted</button><button data-v="check">2. Coach check <span id="cnt"></span></button><button data-v="reel">3. Family reel</button></nav></div></header>
+<main>
+<style>.sum{display:flex;flex-wrap:wrap;gap:28px;margin:10px 0 16px}.sum b{display:block;font:700 52px/1 "Barlow Condensed",sans-serif}.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px;margin:14px 0 30px}.clips svg{width:100%;border-radius:8px;display:block}.tag{font-weight:600}.held{color:var(--go)}@media(prefers-color-scheme:dark){.held{color:#ff9468}}.okc{color:var(--ok)}.badc{color:var(--bad)}.box{background:var(--soft);padding:18px;border-radius:12px}</style>
+<section id="sort"><h2>Harbor Hawks U12, Saturday game</h2><p class="m">Sample team, players and clips, all made up. Confidence is how sure the app is of the number it read.</p>
+<div class="sum" id="sum"></div><button class="go" id="toCheck">Check held clips</button>
+<div class="clips" id="list"></div>
+<div class="box"><h3>Try the rule yourself</h3><p>Type a number the app might read and how sure it is. The rule runs against this roster: <span id="ros"></span>.</p>
+<div class="row"><label>Number read <input id="tn" type="number" min="0" max="99" value="4" style="width:90px"></label><label>Confidence % <input id="tc" type="number" min="0" max="100" value="90" style="width:90px"></label></div><p id="tr" class="tag" aria-live="polite"></p></div></section>
+
+<style>.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}#big svg{width:100%;border-radius:12px;display:block}.opts{display:grid;gap:10px;margin:12px 0}.opts button{text-align:left;font-size:18px;padding:12px 16px}</style>
+<section id="check" hidden><div id="qwrap" class="two"><div><div id="big"></div><div class="row" style="margin-top:10px"><button id="play">Play clip</button><button data-f="0">Frame 1</button><button data-f="1">Frame 2</button><button data-f="2">Frame 3</button></div></div>
+<div><h2>Who is this?</h2><p id="why"></p><div class="opts" id="opts"></div><label class="m" for="other">Someone else on the roster</label><div class="row"><select id="other"></select><button id="useOther">Use</button></div><div style="margin-top:12px"><button id="cant">I cannot tell, leave it out</button></div></div></div>
+<div id="done" hidden><h2>Every held clip is checked</h2><p>Nothing goes into a reel on a guess.</p></div>
+<div class="box" style="margin-top:22px"><div class="row"><button class="go" id="send">Send reels now</button><button id="undo">Undo last choice</button></div><p class="m" id="sendnote" style="margin-bottom:0"></p></div></section>
+
+<style>.phone{border:10px solid #10231a;border-radius:34px;padding:16px;max-width:390px;width:100%;margin:auto;background:var(--bg)}.phone svg{width:100%;border-radius:10px;display:block}.item{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.item button{font-size:14px;padding:6px 10px}</style>
+<section id="reel" hidden><div class="two"><div><h2>What the family sees</h2><p id="rs"></p>
+<label for="kid">Family of</label><div class="row" style="margin:4px 0 16px"><select id="kid"></select></div>
+<div class="row"><button id="modeNew">With Tag Check</button><button id="modeOld">How it works today</button></div><p id="cmp" aria-live="polite" style="margin-top:14px"></p></div>
+<div class="phone" id="phone"></div></div></section>
+<p id="msg" role="status" class="tag" style="min-height:26px;margin-top:18px"></p>
+</main>
+<footer class="m">Prototype for the Product Manager assessment at <a href="https://ajaia.ai" style="color:inherit">ajaia.ai</a>. Real rule logic, sample footage drawn in code, no real children. <button id="reset" style="margin-left:8px">Reset demo</button></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const R={1:'Noah K.',4:'Ava R.',7:'Leo M.',8:'Zoe T.',9:'Sam W.',11:'Mia S.',12:'Eli B.',14:'Maya D.',21:'Ivy C.',23:'Ben H.'};
+const C=[[1,'03:12','Goal',4,71,14,'l','l',''],[2,'06:40','Assist',12,97,12,'','',''],[3,'08:05','Save',1,88,11,'r','r',''],[4,'11:27','Big play',21,96,12,'','',''],[5,'14:50','Goal',7,97,7,'','',''],[6,'17:33','Save',8,64,8,'r','',''],[7,'21:09','Goal',21,98,21,'','',''],[8,'24:18','Big play',23,86,23,'','',''],[9,'29:44','Goal',21,90,12,'r','',''],[10,'33:02','Save',9,91,9,'','',''],[11,'38:16','Assist',11,83,null,'l','r','l'],[12,'41:55','Goal',14,98,14,'','',''],[13,'47:20','Goal',4,96,4,'','',''],[14,'52:31','Save',1,97,1,'','','']].map(a=>({id:a[0],t:a[1],play:a[2],read:a[3],conf:a[4],tru:a[5],hide:a.slice(6)}));
+const HI=95,LO=80,PAIRS=['17','38','56','68','08'];
+function look(a,b){a=''+a;b=''+b;if(a===b)return false;
+ if(a.length===2&&b.length===2&&a[0]===b[1]&&a[1]===b[0])return true;
+ const l=a.length>b.length?a:b,s=l===a?b:a;
+ if(l.length===s.length+1)return [...l].some((_,i)=>l.slice(0,i)+l.slice(i+1)===s);
+ const d=[...a].map((x,i)=>[x,b[i]].sort()).filter(p=>p[0]!==p[1]).map(p=>p.join(''));return d.length===1&&PAIRS.includes(d[0])}
+const alike=n=>Object.keys(R).map(Number).filter(x=>look(x,n));
+function rule(n,c){const k=alike(n);
+ if(!R[n])return{ok:false,why:`Number ${n} is not on this roster.`,k};
+ if(k.length&&c<HI)return{ok:false,why:`${n} is easy to confuse with ${k.join(', ')}, so the app needs ${HI}% and has ${c}%.`,k};
+ if(c<LO)return{ok:false,why:`The app is only ${c}% sure and needs ${LO}%.`,k};
+ return{ok:true,why:k.length?`${c}% sure, above the ${HI}% bar for look alike numbers.`:`${c}% sure and no look alike number on the roster.`,k}}
+let S={dec:{},rep:[],log:[],sent:false,view:'sort',kid:14,old:false},fr=0,timer=0;
+const held=c=>S.dec[c.id]===undefined&&(S.rep.includes(c.id)||!rule(c.read,c.conf).ok);
+const place=c=>S.dec[c.id]!==undefined?S.dec[c.id]:held(c)?null:c.read;
+const cands=c=>[c.read,...alike(c.read)].filter(n=>R[n]);
+const empty=n=>!C.some(c=>place(c)==n);
+const queue=()=>C.filter(held).sort((a,b)=>cands(b).some(empty)-cands(a).some(empty)||a.id-b.id);
+function pic(c,f=2){const n=c.tru??11,h=c.hide[f],x=150+f*14,run=f%2?8:-8;let s='';for(let i=0;i<8;i+=2)s+=`<rect x="${i*50}" width="50" height="225" fill="#1b7343"/>`;
+ const blur=c.tru===null;
+ return `<svg viewBox="0 0 400 225" role="img" aria-label="${c.play} at ${c.t}, frame ${f+1}"><rect width="400" height="225" fill="#17653a"/>${s}<rect width="400" height="38" fill="#0a2f1c"/><path d="M0 38H400M0 190H400" stroke="#cfe8d8" stroke-width="2" opacity=".7"/><ellipse cx="${x+50}" cy="212" rx="62" ry="8" fill="#0a2f1c" opacity=".5"/>
+ <path d="M${x+32} 158L${x+20-run} 208M${x+68} 158L${x+82+run} 206" stroke="#e9c3a0" stroke-width="15" stroke-linecap="round"/><path d="M${x+18} 138h64l6 34h-32l-6-14-6 14h-32z" fill="#10231a"/>
+ <circle cx="${x+50}" cy="42" r="19" fill="#5b3a22"/><path d="M${x+22} 66q28-12 56 0l24 30-17 13-6-7v42H${x+21}v-42l-6 7-17-13z" fill="#fff"/><path d="M${x+68} 63l10 3 24 30-17 13-6-7v42h-11z" fill="#d5dfd9"/>
+ <text x="${x+50}" y="128" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="54" fill="#d9430b" ${blur?'opacity=".45" stroke="#d9430b" stroke-width="7"':''}>${n}</text>
+ ${h?`<path d="M${h==='l'?x-6:x+106} 60L${h==='l'?x+36:x+66} 146" stroke="#23408e" stroke-width="30" stroke-linecap="round"/><circle cx="${h==='l'?x-22:x+122}" cy="50" r="17" fill="#3a2517"/>`:''}
+ <circle cx="${320-f*10}" cy="196" r="9" fill="#fff" stroke="#10231a" stroke-width="2"/><text x="12" y="25" font-family="Arial" font-size="15" fill="#fff">${c.t}  ${c.play}</text></svg>`}
+const name=n=>`${R[n]} (${n})`,say=t=>$('msg').textContent=t;
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Play clip'}
+function show(v){S.view=v;stop();fr=0;say('');draw()}
+function decide(n){const c=queue()[0];if(!c)return;stop();S.dec[c.id]=n;S.log.push(c.id);fr=0;draw();say(n===null?'Left out. No family will see this clip.':`Saved to the reel for ${name(n)}.`)}
+function test(){const n=+$('tn').value,c=+$('tc').value,r=rule(n,c);$('tr').textContent=(r.ok?`Goes to ${R[n]}. `:'Held for the coach. ')+r.why;$('tr').className='tag '+(r.ok?'okc':'held')}
+function draw(){
+ for(const v of['sort','check','reel'])$(v).hidden=v!==S.view;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.view));
+ const q=queue(),auto=C.filter(c=>S.dec[c.id]===undefined&&!held(c)).length;$('cnt').textContent=q.length?`(${q.length})`:'';
+ $('sum').innerHTML=[[C.length,'clips found'],[auto,'placed by the app'],[q.length,'waiting for the coach'],[C.length-auto-q.length,'decided by the coach']].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
+ $('toCheck').hidden=!q.length;
+ $('list').innerHTML=C.map(c=>{const r=rule(c.read,c.conf),h=held(c),d=S.dec[c.id];return `<div>${pic(c,0)}<div class="tag ${h?'held':'okc'}">${h?'Held':d===null?'Left out by coach':d!==undefined?'Coach: '+name(d):'Placed: '+name(c.read)}</div><div class="m">Read as ${c.read}. ${S.rep.includes(c.id)?'A parent reported this clip.':r.why}</div></div>`}).join('');
+ $('qwrap').hidden=!q.length;$('done').hidden=!!q.length;
+ if(q.length){const c=q[0];$('big').innerHTML=pic(c,fr);
+  $('why').textContent=(S.rep.includes(c.id)?`A parent said this is not their kid. The app read ${c.read}.`:`The app read ${c.read}. `+rule(c.read,c.conf).why)+(cands(c).some(empty)?' Shown first because a possible player has no clip yet.':'');
+  $('opts').innerHTML=cands(c).map(n=>`<button data-n="${n}">${name(n)}</button>`).join('');
+  $('other').innerHTML=Object.keys(R).filter(n=>!cands(c).includes(+n)).map(n=>`<option value="${n}">${name(n)}</option>`).join('')}
+ $('undo').disabled=!S.log.length;
+ $('sendnote').textContent=S.sent?(q.length?`Reels are out. ${q.length} clip${q.length>1?'s are':' is'} still left out and can be added once checked.`:'Reels are out. All clips are settled.'):q.length?`${q.length} unchecked clip${q.length>1?'s':''} will be left out if you send now. This is also what happens when the 24 hour limit passes.`:'All clips are settled. Ready to send.';
+ $('kid').innerHTML=Object.keys(R).map(n=>`<option value="${n}" ${n==S.kid?'selected':''}>${name(n)}</option>`).join('');
+ $('rs').textContent=S.sent?'Reels have been sent.':'Preview. Reels have not been sent yet.';
+ $('modeNew').className=S.old?'':'go';$('modeOld').className=S.old?'go':'';
+ const L=C.filter(c=>(S.old?c.read:place(c))==S.kid),bad=L.filter(c=>c.tru!=S.kid);
+ const wait=C.filter(c=>held(c)&&cands(c).includes(+S.kid)).length;
+ $('cmp').innerHTML=S.old?(bad.length?`<b class="badc">${bad.length} of ${L.length} clip${L.length>1?'s':''} here cannot be confirmed as ${name(S.kid)}.</b> Today the app places every clip by the number it read.`:L.length?`These clips are right for ${R[S.kid]}. Try Noah, Ava or Ivy to see a mix up.`:`${R[S.kid]} gets no clip at all today.`):(wait?`${wait} clip${wait>1?'s':''} that could be ${R[S.kid]} still with the coach. Held clips never appear here.`:'No clips waiting for this player.')+(S.kid==21&&L.some(c=>c.id===4)?' <b>One clip here is wrong even though the app was 96% sure. Press "Not my kid" on it to see the safety net.</b>':'');
+ $('phone').innerHTML=`<h3>${R[S.kid]}'s reel</h3><p class="m">Harbor Hawks U12, ${L.length} clip${L.length===1?'':'s'}</p>`+(L.length?pic(L[0])+`<div style="margin:12px 0"><button class="go" id="share" style="width:100%">Share reel</button></div>`+L.map(c=>`<div class="item">${pic(c)}<div><b>${c.play}</b> <span class="m">${c.t}</span><br>${S.old?(c.tru!=S.kid?`<span class="badc tag">${c.tru?'Really number '+c.tru:'Number unclear'}</span>`:'<span class="okc tag">Right kid</span>'):`<button data-r="${c.id}">Not my kid</button>`}</div></div>`).join(''):`<p>${S.old?'No clips this week.':'We are still checking this week\'s clips. Your reel will arrive once your coach confirms them.'}</p>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v)show(d.v);else if(d.f){stop();fr=+d.f;draw()}else if(d.n)decide(+d.n);
+ else if(d.r){const id=+d.r;delete S.dec[id];if(!S.rep.includes(id))S.rep.push(id);S.log=S.log.filter(x=>x!==id);draw();say('Clip removed from this reel straight away and sent to the coach.')}
+ else if(b.id==='share')say('Demo: the share sheet would open here.')});
+$('toCheck').onclick=()=>show('check');$('useOther').onclick=()=>decide(+$('other').value);$('cant').onclick=()=>decide(null);
+$('undo').onclick=()=>{const i=S.log.pop();if(i){delete S.dec[i];draw();say('Last choice undone.')}};
+$('send').onclick=()=>{S.sent=true;const q=queue().length;show('reel');say(q?`Reels sent. ${q} unchecked left out.`:'Reels sent.')};
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='Pause';timer=setInterval(()=>{const c=queue()[0];if(!c)return stop();fr=(fr+1)%3;$('big').innerHTML=pic(c,fr)},700)};
+$('kid').onchange=e=>{S.kid=+e.target.value;say('');draw()};$('modeNew').onclick=()=>{S.old=false;draw()};$('modeOld').onclick=()=>{S.old=true;draw()};
+$('reset').onclick=()=>{S={dec:{},rep:[],log:[],sent:false,view:'sort',kid:14,old:false};show('sort')};
+$('tn').oninput=$('tc').oninput=test;$('ros').textContent=Object.keys(R).join(', ');
+draw();test();
+}</script></body></html>
